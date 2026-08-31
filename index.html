@@ -426,9 +426,23 @@
                     updateTimerDisplay(timer.id, totalElapsed);
 
                     // Update Document PiP window timer display if open
-                    if (activePipTimerId === timer.id && activePipWindow) {
-                        updatePipTimerDisplay(totalElapsed);
-                        updatePipControlStates(timer.isRunning);
+                    if (activePipTimerId === timer.id) {
+                        if (activePipWindow) {
+                            updatePipTimerDisplay(totalElapsed);
+                            updatePipControlStates(timer.isRunning);
+                        }
+                        if (window.nativeApp) {
+                            const time = formatTimeComponents(totalElapsed);
+                            window.nativeApp.updateTaskbarWidget({
+                                id: timer.id,
+                                name: timer.name,
+                                isRunning: timer.isRunning,
+                                startTime: timer.startTime,
+                                elapsedTime: timer.elapsedTime,
+                                totalElapsed: totalElapsed,
+                                formattedTime: `${time.hours}:${time.minutes}:${time.seconds}.${time.centiseconds}`
+                            });
+                        }
                     }
                 });
 
@@ -894,7 +908,7 @@
             const timer = timers.find(t => t.id === id);
             if (!timer) return;
 
-            // If this timer is already running in PiP mode, close it
+            // If this timer is already running in PiP/Taskbar mode, close it
             if (activePipTimerId === id) {
                 closePictureInPicture();
                 return;
@@ -906,6 +920,26 @@
             }
 
             activePipTimerId = id;
+
+            // Check if running in Native Desktop App (Taskbar Widget Mode)
+            if (window.nativeApp) {
+                let elapsed = timer.elapsedTime;
+                if (timer.isRunning && timer.startTime) {
+                    elapsed += (Date.now() - timer.startTime);
+                }
+                const time = formatTimeComponents(elapsed);
+                window.nativeApp.showTaskbarWidget({
+                    id: timer.id,
+                    name: timer.name,
+                    isRunning: timer.isRunning,
+                    startTime: timer.startTime,
+                    elapsedTime: timer.elapsedTime,
+                    totalElapsed: elapsed,
+                    formattedTime: `${time.hours}:${time.minutes}:${time.seconds}.${time.centiseconds}`
+                });
+                renderTimers();
+                return;
+            }
 
             // Check for modern Document Picture-in-Picture support (Chrome/Edge)
             if ('documentPictureInPicture' in window) {
@@ -1070,6 +1104,9 @@
 
         // Close whatever active PiP window is currently running
         function closePictureInPicture() {
+            if (window.nativeApp) {
+                window.nativeApp.closeTaskbarWidget();
+            }
             if (activePipWindow) {
                 activePipWindow.close();
                 activePipWindow = null;
@@ -1160,6 +1197,23 @@
                     toast.remove();
                 }, 300);
             }, 2500);
+        }
+
+        // Native Desktop App Integration (IPC Actions from Taskbar & Tray)
+        if (window.nativeApp) {
+            window.nativeApp.onTaskbarAction((action, timerId) => {
+                const targetId = timerId || activePipTimerId || (timers.length > 0 ? timers[0].id : null);
+                if (!targetId && action !== 'restore') return;
+
+                if (action === 'toggle' && targetId) {
+                    toggleTimer(targetId);
+                } else if (action === 'reset' && targetId) {
+                    resetTimer(targetId);
+                } else if (action === 'closed-by-user') {
+                    activePipTimerId = null;
+                    renderTimers();
+                }
+            });
         }
     </script>
 </body>

@@ -1,0 +1,21 @@
+{
+  "name": "stopwatch-desktop",
+  "version": "1.0.0",
+  "description": "Multi-Stopwatch with Native Windows Taskbar Integration",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "keywords": [
+    "stopwatch",
+    "timer",
+    "taskbar",
+    "electron"
+  ],
+  "author": "Muhammad Rajput",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.4.11"
+  }
+}
