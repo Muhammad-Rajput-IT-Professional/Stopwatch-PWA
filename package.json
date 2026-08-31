@@ -5,7 +5,36 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder --win"
+    "build": "electron-builder --win",
+    "build:x64": "electron-builder --win --x64",
+    "build:arm64": "electron-builder --win --arm64",
+    "build:all": "electron-builder --win --x64 --arm64"
+  },
+  "build": {
+    "appId": "com.muhammad.stopwatch",
+    "productName": "Muhammad's Stopwatch",
+    "directories": {
+      "output": "dist/installers"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Muhammad's Stopwatch"
+    }
   },
   "keywords": [
     "stopwatch",
@@ -16,6 +45,7 @@
   "author": "Muhammad Rajput",
   "license": "MIT",
   "devDependencies": {
-    "electron": "^33.4.11"
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
   }
 }
